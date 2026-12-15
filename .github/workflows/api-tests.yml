@@ -1,0 +1,39 @@
+name: API tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      BOOKER_BASE_URI: https://restful-booker.herokuapp.com
+      BOOKER_USERNAME: ${{ secrets.BOOKER_USERNAME }}
+      BOOKER_PASSWORD: ${{ secrets.BOOKER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Check credentials
+        run: |
+          if [ -z "$BOOKER_USERNAME" ] || [ -z "$BOOKER_PASSWORD" ]; then
+            echo "::error::Set the BOOKER_USERNAME and BOOKER_PASSWORD repository secrets."
+            exit 1
+          fi
+      - name: Run tests
+        run: mvn --batch-mode test
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
